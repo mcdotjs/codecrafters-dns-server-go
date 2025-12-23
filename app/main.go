@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/binary"
 	"fmt"
 	"net"
 )
@@ -66,7 +67,7 @@ func main() {
 	// s &^= opcodeMask
 	// s ^= opcodeMask
 
-	fmt.Printf("this %016b\n", msg)
+	fmt.Printf("this po 16 bits: %016b\n", msg)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
@@ -94,21 +95,28 @@ func main() {
 
 		// Create an empty response
 		response := make([]byte, 12) // Header is always 12 bytes   │
-
 		// Write header fields in big-endian order
-		response[0] = byte(msg.Header.ID >> 8)
-		response[1] = byte(msg.Header.ID)
-		response[2] = byte(msg.Header.Flags >> 8)
-		response[3] = byte(msg.Header.Flags)
-		response[4] = byte(msg.Header.QDCOUNT >> 8)
-		response[5] = byte(msg.Header.QDCOUNT)
-		response[6] = byte(msg.Header.ANCOUNT >> 8)
-		response[7] = byte(msg.Header.ANCOUNT)
-		response[8] = byte(msg.Header.NSCOUNT >> 8)
-		response[9] = byte(msg.Header.NSCOUNT)
-		response[10] = byte(msg.Header.ARCOUNT >> 8)
-		response[11] = byte(msg.Header.ARCOUNT)
+		// response[0] = byte(msg.Header.ID >> 8)
+		// response[1] = byte(msg.Header.ID)
+		// response[2] = byte(msg.Header.Flags >> 8)
+		// response[3] = byte(msg.Header.Flags)
+		// response[4] = byte(msg.Header.QDCOUNT >> 8)
+		// response[5] = byte(msg.Header.QDCOUNT)
+		// response[6] = byte(msg.Header.ANCOUNT >> 8)
+		// response[7] = byte(msg.Header.ANCOUNT)
+		// response[8] = byte(msg.Header.NSCOUNT >> 8)
+		// response[9] = byte(msg.Header.NSCOUNT)
+		// response[10] = byte(msg.Header.ARCOUNT >> 8)
+		// response[11] = byte(msg.Header.ARCOUNT)
+		//OR
+		binary.BigEndian.PutUint16(response[0:2], msg.Header.ID)
+		binary.BigEndian.PutUint16(response[2:4], msg.Header.Flags)
+		binary.BigEndian.PutUint16(response[4:6], msg.Header.QDCOUNT)
+		binary.BigEndian.PutUint16(response[6:8], msg.Header.ANCOUNT)
+		binary.BigEndian.PutUint16(response[8:10], msg.Header.NSCOUNT)
+		binary.BigEndian.PutUint16(response[10:12], msg.Header.ARCOUNT)
 
+		fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
