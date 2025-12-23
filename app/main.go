@@ -49,8 +49,12 @@ func main() {
 	fmt.Println("Logs from your program will appear here!")
 
 	msg := DNSMessage{}
-	s := msg.Header.Flags
-	// s ^= qrMask
+	msg.Header.Flags ^= qrMask
+	msg.Header.ID = 1234
+	msg.Header.QDCOUNT = 0
+	msg.Header.ANCOUNT = 0
+	msg.Header.NSCOUNT = 0
+	msg.Header.ARCOUNT = 0
 	// s ^= aaMask
 	// fmt.Printf("this %016b\n", s)
 	// s &^= aaMask
@@ -58,12 +62,12 @@ func main() {
 	// fmt.Printf("this %016b\n", s)
 	//
 	// s ^= aaMask
-	s ^= opcodeMask
-	s ^= opcodeMask
-	s &^= opcodeMask
-	s ^= opcodeMask
+	// s ^= opcodeMask
+	// s ^= opcodeMask
+	// s &^= opcodeMask
+	// s ^= opcodeMask
 
-	fmt.Printf("this %016b\n", s)
+	fmt.Printf("this %016b\n", msg)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
