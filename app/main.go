@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"net"
 )
@@ -94,12 +93,23 @@ func main() {
 		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
 		// Create an empty response
+		response := make([]byte, 12) // Header is always 12 bytes   │
 
-		dat, err := json.Marshal(msg)
-		if err != nil {
-			fmt.Println("Error mashaling response", err)
-		}
-		_, err = udpConn.WriteToUDP(dat, source)
+		// Write header fields in big-endian order
+		response[0] = byte(msg.Header.ID >> 8)
+		response[1] = byte(msg.Header.ID)
+		response[2] = byte(msg.Header.Flags >> 8)
+		response[3] = byte(msg.Header.Flags)
+		response[4] = byte(msg.Header.QDCOUNT >> 8)
+		response[5] = byte(msg.Header.QDCOUNT)
+		response[6] = byte(msg.Header.ANCOUNT >> 8)
+		response[7] = byte(msg.Header.ANCOUNT)
+		response[8] = byte(msg.Header.NSCOUNT >> 8)
+		response[9] = byte(msg.Header.NSCOUNT)
+		response[10] = byte(msg.Header.ARCOUNT >> 8)
+		response[11] = byte(msg.Header.ARCOUNT)
+
+		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
 		}
