@@ -129,8 +129,11 @@ func main() {
 
 		response = append(response, msg.Question.Name...)
 		response = append(response, byte('\x00'))
-		binary.BigEndian.PutUint16(response, msg.Question.Type)
-		binary.BigEndian.PutUint16(response, msg.Question.Class)
+
+		classAndType := make([]byte, 4)
+		binary.BigEndian.PutUint16(classAndType[0:2], msg.Question.Type)
+		binary.BigEndian.PutUint16(classAndType[2:4], msg.Question.Class)
+		response = append(response, classAndType...)
 
 		fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response, source)
