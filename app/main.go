@@ -6,7 +6,6 @@ import (
 	"net"
 )
 
-// "google.golang.org/genproto/googleapis/storage/v1"
 // Ensures gofmt doesn't remove the "net" import in stage 1 (feel free to remove this!)
 var _ = net.ListenUDP
 
@@ -23,14 +22,6 @@ type Question struct {
 
 type Header struct {
 	ID uint16 //16
-	// QR //1
-	// OPCODE//4
-	// AA//1
-	// TC//1
-	// RD//1
-	// RA//1
-	// Z//3
-	// RCODE//4
 	Flags   uint16 //all above flags
 	QDCOUNT uint16 //16
 	ANCOUNT uint16 //16
@@ -52,23 +43,9 @@ const zMask = 7 << 4
 const rcodeMask = 15 << 0
 
 func main() {
-	// You can use print statements as follows for debugging, they'll be visible when running tests.
-	fmt.Println("Logs from your program will appear here!")
-
 	msg := newDNSMessage(1234)
 	msg.Header.Flags ^= qrMask
 	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
-	// s ^= aaMask
-	// fmt.Printf("this %016b\n", s)
-	// s &^= aaMask
-	// s &^= aaMask
-	// fmt.Printf("this %016b\n", s)
-	//
-	// s ^= aaMask
-	// s ^= opcodeMask
-	// s ^= opcodeMask
-	// s &^= opcodeMask
-	// s ^= opcodeMask
 
 	fmt.Printf("this po 16 bits: %016b\n", msg)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
@@ -120,12 +97,8 @@ func newDNSMessage(id uint16) *DNSMessage {
 	}
 }
 
-// func (m *DNSMessage) addHeader(name []byte, t uint16, c uint16) {
-// 	m.Header
-// }
-
 func (m *DNSMessage) addQuestion(name []byte, t uint16, c uint16) {
-	m.Question.Name = name //[]byte("\x0ccodecrafters\x02io")
+	m.Question.Name = name 
 	m.Question.Type = t
 	m.Question.Class = c
 	m.Header.QDCOUNT++
@@ -143,30 +116,7 @@ func newResponse() *Response {
 }
 
 func (m *DNSMessage) createResponse() *Response {
-	return newResponse() //make([]byte, 12) // Header is always 12 bytes   │
-	// Write header fields in big-endian order
-	// response[0] = byte(msg.Header.ID >> 8)
-	// response[1] = byte(msg.Header.ID)
-	// response[2] = byte(msg.Header.Flags >> 8)
-	// response[3] = byte(msg.Header.Flags)
-	// response[4] = byte(msg.Header.QDCOUNT >> 8)
-	// response[5] = byte(msg.Header.QDCOUNT)
-	// response[6] = byte(msg.Header.ANCOUNT >> 8)
-	// response[7] = byte(msg.Header.ANCOUNT)
-	// response[8] = byte(msg.Header.NSCOUNT >> 8)
-	// response[9] = byte(msg.Header.NSCOUNT)
-	// response[10] = byte(msg.Header.ARCOUNT >> 8)
-	// response[11] = byte(msg.Header.ARCOUNT)
-	//OR
-
-	// response.value = append(response.value, m.Question.Name...)
-	// response.value = append(response.value, byte('\x00'))
-	//
-	// classAndType := make([]byte, 4)
-	// binary.BigEndian.PutUint16(classAndType[0:2], m.Question.Type)
-	// binary.BigEndian.PutUint16(classAndType[2:4], m.Question.Class)
-	// response.value = append(response.value, classAndType...)
-	//return response
+	return newResponse() 
 }
 
 func (r *Response) appendHeader(h Header) {
