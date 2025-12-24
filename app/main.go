@@ -11,7 +11,14 @@ import (
 var _ = net.ListenUDP
 
 type DNSMessage struct {
-	Header Header
+	Header   Header
+	Question Question
+}
+
+type Question struct {
+	Name  []byte
+	Type  uint16
+	Class uint16
 }
 
 type Header struct {
@@ -55,6 +62,10 @@ func main() {
 	msg.Header.ANCOUNT = 0
 	msg.Header.NSCOUNT = 0
 	msg.Header.ARCOUNT = 0
+
+	msg.Question.Name = []byte("\x0ccodecrafters\x02io")
+	msg.Question.Type = 1
+	msg.Question.Class = 1
 	// s ^= aaMask
 	// fmt.Printf("this %016b\n", s)
 	// s &^= aaMask
@@ -116,6 +127,11 @@ func main() {
 		binary.BigEndian.PutUint16(response[8:10], msg.Header.NSCOUNT)
 		binary.BigEndian.PutUint16(response[10:12], msg.Header.ARCOUNT)
 
+		response = append(response, msg.Question.Name...)
+		response = append(response, byte(msg.Question.Type))
+		response = append(response, byte(msg.Question.Class))
+		response = append(response, byte('\x00'))
+		
 		fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response, source)
 		if err != nil {
