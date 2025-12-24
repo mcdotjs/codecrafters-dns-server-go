@@ -55,17 +55,9 @@ func main() {
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	fmt.Println("Logs from your program will appear here!")
 
-	msg := DNSMessage{}
+	msg := newDNSMessage(1234)
 	msg.Header.Flags ^= qrMask
-	msg.Header.ID = 1234
-	msg.Header.QDCOUNT = 1
-	msg.Header.ANCOUNT = 0
-	msg.Header.NSCOUNT = 0
-	msg.Header.ARCOUNT = 0
-
-	msg.Question.Name = []byte("\x0ccodecrafters\x02io")
-	msg.Question.Type = 1
-	msg.Question.Class = 1
+	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
 	// s ^= aaMask
 	// fmt.Printf("this %016b\n", s)
 	// s &^= aaMask
@@ -104,41 +96,96 @@ func main() {
 		receivedData := string(buf[:size])
 		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
-		// Create an empty response
-		response := make([]byte, 12) // Header is always 12 bytes   │
-		// Write header fields in big-endian order
-		// response[0] = byte(msg.Header.ID >> 8)
-		// response[1] = byte(msg.Header.ID)
-		// response[2] = byte(msg.Header.Flags >> 8)
-		// response[3] = byte(msg.Header.Flags)
-		// response[4] = byte(msg.Header.QDCOUNT >> 8)
-		// response[5] = byte(msg.Header.QDCOUNT)
-		// response[6] = byte(msg.Header.ANCOUNT >> 8)
-		// response[7] = byte(msg.Header.ANCOUNT)
-		// response[8] = byte(msg.Header.NSCOUNT >> 8)
-		// response[9] = byte(msg.Header.NSCOUNT)
-		// response[10] = byte(msg.Header.ARCOUNT >> 8)
-		// response[11] = byte(msg.Header.ARCOUNT)
-		//OR
-		binary.BigEndian.PutUint16(response[0:2], msg.Header.ID)
-		binary.BigEndian.PutUint16(response[2:4], msg.Header.Flags)
-		binary.BigEndian.PutUint16(response[4:6], msg.Header.QDCOUNT)
-		binary.BigEndian.PutUint16(response[6:8], msg.Header.ANCOUNT)
-		binary.BigEndian.PutUint16(response[8:10], msg.Header.NSCOUNT)
-		binary.BigEndian.PutUint16(response[10:12], msg.Header.ARCOUNT)
-
-		response = append(response, msg.Question.Name...)
-		response = append(response, byte('\x00'))
-
-		classAndType := make([]byte, 4)
-		binary.BigEndian.PutUint16(classAndType[0:2], msg.Question.Type)
-		binary.BigEndian.PutUint16(classAndType[2:4], msg.Question.Class)
-		response = append(response, classAndType...)
+		response := msg.createResponse()
+		response.appendHeader(msg.Header)
+		response.appendQuestion(msg.Question)
 
 		fmt.Printf("this po 16 bits: %016b\n", response)
-		_, err = udpConn.WriteToUDP(response, source)
+		_, err = udpConn.WriteToUDP(response.value, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
 		}
 	}
 }
+
+func newDNSMessage(id uint16) *DNSMessage {
+	return &DNSMessage{
+		Header: Header{
+			ID:      id,
+			QDCOUNT: 0,
+			ANCOUNT: 0,
+			NSCOUNT: 0,
+			ARCOUNT: 0,
+		},
+	}
+}
+
+// func (m *DNSMessage) addHeader(name []byte, t uint16, c uint16) {
+// 	m.Header
+// }
+
+func (m *DNSMessage) addQuestion(name []byte, t uint16, c uint16) {
+	m.Question.Name = name //[]byte("\x0ccodecrafters\x02io")
+	m.Question.Type = t
+	m.Question.Class = c
+	m.Header.QDCOUNT++
+}
+
+type Response struct {
+	value []byte
+}
+
+func newResponse() *Response {
+	v := make([]byte, 12)
+	return &Response{
+		value: v,
+	}
+}
+
+func (m *DNSMessage) createResponse() *Response {
+	return newResponse() //make([]byte, 12) // Header is always 12 bytes   │
+	// Write header fields in big-endian order
+	// response[0] = byte(msg.Header.ID >> 8)
+	// response[1] = byte(msg.Header.ID)
+	// response[2] = byte(msg.Header.Flags >> 8)
+	// response[3] = byte(msg.Header.Flags)
+	// response[4] = byte(msg.Header.QDCOUNT >> 8)
+	// response[5] = byte(msg.Header.QDCOUNT)
+	// response[6] = byte(msg.Header.ANCOUNT >> 8)
+	// response[7] = byte(msg.Header.ANCOUNT)
+	// response[8] = byte(msg.Header.NSCOUNT >> 8)
+	// response[9] = byte(msg.Header.NSCOUNT)
+	// response[10] = byte(msg.Header.ARCOUNT >> 8)
+	// response[11] = byte(msg.Header.ARCOUNT)
+	//OR
+
+	// response.value = append(response.value, m.Question.Name...)
+	// response.value = append(response.value, byte('\x00'))
+	//
+	// classAndType := make([]byte, 4)
+	// binary.BigEndian.PutUint16(classAndType[0:2], m.Question.Type)
+	// binary.BigEndian.PutUint16(classAndType[2:4], m.Question.Class)
+	// response.value = append(response.value, classAndType...)
+	//return response
+}
+
+func (r *Response) appendHeader(h Header) {
+	binary.BigEndian.PutUint16(r.value[0:2], h.ID)
+	binary.BigEndian.PutUint16(r.value[2:4], h.Flags)
+	binary.BigEndian.PutUint16(r.value[4:6], h.QDCOUNT)
+	binary.BigEndian.PutUint16(r.value[6:8], h.ANCOUNT)
+	binary.BigEndian.PutUint16(r.value[8:10], h.NSCOUNT)
+	binary.BigEndian.PutUint16(r.value[10:12], h.ARCOUNT)
+}
+
+
+func (r *Response) appendQuestion(q Question) {
+	r.value = append(r.value, q.Name...)
+	r.value = append(r.value, byte('\x00'))
+
+	classAndType := make([]byte, 4)
+	binary.BigEndian.PutUint16(classAndType[0:2], q.Type)
+	binary.BigEndian.PutUint16(classAndType[2:4], q.Class)
+	r.value = append(r.value, classAndType...)
+}
+
