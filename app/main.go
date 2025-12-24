@@ -58,7 +58,7 @@ func main() {
 	msg := DNSMessage{}
 	msg.Header.Flags ^= qrMask
 	msg.Header.ID = 1234
-	msg.Header.QDCOUNT = 0
+	msg.Header.QDCOUNT = 1
 	msg.Header.ANCOUNT = 0
 	msg.Header.NSCOUNT = 0
 	msg.Header.ARCOUNT = 0
