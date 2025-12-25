@@ -176,8 +176,8 @@ func (r *Response) appendAnswer(a Answer) {
 	length := make([]byte, 2)
 	binary.BigEndian.PutUint16(length, a.Length)
 
-	d := a.Data.(uint16)
+	d := a.Data.(uint32)
 	data := make([]byte, 4)
-	binary.BigEndian.PutUint16(data, d)
+	binary.BigEndian.PutUint32(data, d)
 
 }
