@@ -116,7 +116,7 @@ func (m *DNSMessage) addAnswer(name []byte, t uint16, c uint16, ttl uint32, l ui
 	m.Answer.TTL = ttl
 	m.Answer.Length = l
 	m.Answer.Data = data
-	m.Header.ARCOUNT++
+	m.Header.ANCOUNT++
 	//m.Header.QDCOUNT++
 }
 
@@ -185,6 +185,6 @@ func (r *Response) appendAnswer(a Answer) {
 		d := a.Data.(uint32)
 		conn := make([]byte, 4)
 		binary.BigEndian.PutUint32(conn, d)
-
+		r.value = append(r.value, conn...)
 	}
 }
