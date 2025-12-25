@@ -56,7 +56,7 @@ func main() {
 	msg := newDNSMessage(1234)
 	msg.Header.Flags ^= qrMask
 	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
-	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte("8.8.8.8"))
+	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
 	fmt.Printf("this po 16 bits: %016b\n", msg)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
@@ -172,12 +172,19 @@ func (r *Response) appendAnswer(a Answer) {
 
 	ttlB := make([]byte, 4)
 	binary.BigEndian.PutUint32(ttlB, a.TTL)
+	r.value = append(r.value, ttlB...)
 
 	length := make([]byte, 2)
 	binary.BigEndian.PutUint16(length, a.Length)
+	r.value = append(r.value, length...)
 
-	d := a.Data.(uint32)
-	data := make([]byte, 4)
-	binary.BigEndian.PutUint32(data, d)
+	switch data := a.Data.(type) {
+	case []byte:
+		r.value = append(r.value, data...)
+	case uint32:
+		d := a.Data.(uint32)
+		conn := make([]byte, 4)
+		binary.BigEndian.PutUint32(conn, d)
 
+	}
 }
