@@ -12,6 +12,16 @@ var _ = net.ListenUDP
 type DNSMessage struct {
 	Header   Header
 	Question Question
+	Answer   Answer
+}
+
+type Answer struct {
+	Name   []byte
+	Type   uint16
+	Class  uint16
+	TTL    uint32
+	Length uint16
+	Data   any
 }
 
 type Question struct {
@@ -21,7 +31,7 @@ type Question struct {
 }
 
 type Header struct {
-	ID uint16 //16
+	ID      uint16 //16
 	Flags   uint16 //all above flags
 	QDCOUNT uint16 //16
 	ANCOUNT uint16 //16
@@ -46,6 +56,7 @@ func main() {
 	msg := newDNSMessage(1234)
 	msg.Header.Flags ^= qrMask
 	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
+	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte("8.8.8.8"))
 
 	fmt.Printf("this po 16 bits: %016b\n", msg)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
@@ -76,6 +87,7 @@ func main() {
 		response := msg.createResponse()
 		response.appendHeader(msg.Header)
 		response.appendQuestion(msg.Question)
+		response.appendAnswer(msg.Answer)
 
 		fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response.value, source)
@@ -97,8 +109,19 @@ func newDNSMessage(id uint16) *DNSMessage {
 	}
 }
 
+func (m *DNSMessage) addAnswer(name []byte, t uint16, c uint16, ttl uint32, l uint16, data any) {
+	m.Answer.Name = name
+	m.Answer.Type = t
+	m.Answer.Class = c
+	m.Answer.TTL = ttl
+	m.Answer.Length = l
+	m.Answer.Data = data
+	m.Header.ARCOUNT++
+	//m.Header.QDCOUNT++
+}
+
 func (m *DNSMessage) addQuestion(name []byte, t uint16, c uint16) {
-	m.Question.Name = name 
+	m.Question.Name = name
 	m.Question.Type = t
 	m.Question.Class = c
 	m.Header.QDCOUNT++
@@ -116,7 +139,7 @@ func newResponse() *Response {
 }
 
 func (m *DNSMessage) createResponse() *Response {
-	return newResponse() 
+	return newResponse()
 }
 
 func (r *Response) appendHeader(h Header) {
@@ -128,7 +151,6 @@ func (r *Response) appendHeader(h Header) {
 	binary.BigEndian.PutUint16(r.value[10:12], h.ARCOUNT)
 }
 
-
 func (r *Response) appendQuestion(q Question) {
 	r.value = append(r.value, q.Name...)
 	r.value = append(r.value, byte('\x00'))
@@ -139,3 +161,23 @@ func (r *Response) appendQuestion(q Question) {
 	r.value = append(r.value, classAndType...)
 }
 
+func (r *Response) appendAnswer(a Answer) {
+	r.value = append(r.value, a.Name...)
+	r.value = append(r.value, byte('\x00'))
+
+	classAndType := make([]byte, 4)
+	binary.BigEndian.PutUint16(classAndType[0:2], a.Type)
+	binary.BigEndian.PutUint16(classAndType[2:4], a.Class)
+	r.value = append(r.value, classAndType...)
+
+	ttlB := make([]byte, 4)
+	binary.BigEndian.PutUint32(ttlB, a.TTL)
+
+	length := make([]byte, 2)
+	binary.BigEndian.PutUint16(length, a.Length)
+
+	d := a.Data.(uint16)
+	data := make([]byte, 4)
+	binary.BigEndian.PutUint16(data, d)
+
+}
