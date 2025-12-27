@@ -116,7 +116,7 @@ func main() {
 		respFlags |= qrMask             // QR = 1
 		respFlags |= respFlags | rdMask // recursion available
 		respFlags |= opcode             // recursion available
-		response.appendFlags(msg.Header.Flags)
+		response.appendFlags(respFlags)
 
 		fmt.Printf("this: %b\n", respFlags)
 		// fmt.Printf("this po 16 bits: %016b\n", response)
