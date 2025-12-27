@@ -114,7 +114,7 @@ func main() {
 
 		respFlags := uint16(0)
 		respFlags |= qrMask             // QR = 1
-		respFlags |= msg.Header.Flags | rdMask // recursion available
+		respFlags |= respFlags | rdMask // recursion available
 		respFlags |= opcode    
 
 		if flags.opcode != 0 {
