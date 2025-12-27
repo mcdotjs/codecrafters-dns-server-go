@@ -114,7 +114,7 @@ func main() {
 
 		respFlags := uint16(0)
 		respFlags |= qrMask                                      // QR = 1
-		respFlags |= respFlags | rdMask | (opcodeMask & (1 << 11)) // recursion available
+		respFlags |= respFlags | rdMask | opcodeMask // recursion available
 		response.appendFlags(respFlags)
 
 		fmt.Printf("this: %b\n", respFlags)
