@@ -66,10 +66,9 @@ const rcodeMask = 15 << 0
 func main() {
 	msg := newDNSMessage(1234)
 	//msg.Header.Flags ^= qrMask
-	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
-	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
+	// msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
+	// msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
-	// fmt.Printf("this po 16 bits: %016b\n", msg)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
@@ -94,7 +93,9 @@ func main() {
 		}
 
 		//	receivedData := string(buf[:size])
+		msg.Header.Flags ^= qrMask
 		parseHeader, flags, _ := parseHeader(buf[:size])
+
 		if flags.opcode != 0 {
 			flags.rcode = 1
 		}
@@ -104,6 +105,8 @@ func main() {
 		// fmt.Printf("parseHeader: % v\n", parseHeader)
 		// fmt.Printf("flags: % v\n", flags)
 
+		fmt.Printf("this po 16 bits: %016b\n", msg.Header.Flags)
+		fmt.Printf("this: %v\n", flags)
 		response := msg.createResponse()
 		response.appendHeader(*parseHeader)
 		response.appendQuestion(msg.Question)
@@ -172,10 +175,9 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 	h.ID = binary.BigEndian.Uint16(b[0:2])
 
 	fmt.Printf("ID: %v\n", h.ID)
-	fmt.Printf("Flags: %v\n", h.Flags)
 	h.Flags = binary.BigEndian.Uint16(b[2:4])
 	var v = &HeaderFlags{
-		qr:     h.isTrueFlagValue(qrMask),
+		qr:     1,//h.isTrueFlagValue(qrMask),
 		opcode: h.getFlagFlagValue(opcodeMask, 11),
 		aa:     h.isTrueFlagValue(aaMask),
 		tc:     h.isTrueFlagValue(tcMask),
@@ -185,6 +187,8 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 		rcode:  h.getFlagFlagValue(rcodeMask, 0),
 	}
 
+	fmt.Printf("Flags: %v\n", h.Flags)
+	fmt.Printf("Flags: %b\n", h.Flags)
 	if v.opcode != 0 {
 		v.rcode = 4
 	}
