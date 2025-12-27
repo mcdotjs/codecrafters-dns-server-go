@@ -109,8 +109,15 @@ func main() {
 		fmt.Printf("this: %v\n", flags)
 		response := msg.createResponse()
 		response.appendHeader(*parseHeader)
+
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
+
+		respFlags := uint16(0)
+		respFlags |= qrMask                    // QR = 1
+		respFlags |= msg.Header.Flags & rdMask // copy RD
+		respFlags |= raMask                    // recursion available
+		response.appendFlags(respFlags)
 
 		// fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response.value, source)
@@ -177,7 +184,7 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 	fmt.Printf("ID: %v\n", h.ID)
 	h.Flags = binary.BigEndian.Uint16(b[2:4])
 	var v = &HeaderFlags{
-		qr:     1,//h.isTrueFlagValue(qrMask),
+		qr:     h.isTrueFlagValue(qrMask),
 		opcode: h.getFlagFlagValue(opcodeMask, 11),
 		aa:     h.isTrueFlagValue(aaMask),
 		tc:     h.isTrueFlagValue(tcMask),
@@ -212,6 +219,10 @@ func (h *Header) isTrueFlagValue(mask uint16) uint16 {
 
 func (h *Header) getFlagFlagValue(mask uint16, shift uint16) uint16 {
 	return (h.Flags & mask) >> shift
+}
+
+func (r *Response) appendFlags(v uint16) {
+	binary.BigEndian.PutUint16(r.value[2:4], v)
 }
 
 func (r *Response) appendHeader(h Header) {
