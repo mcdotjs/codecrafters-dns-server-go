@@ -40,12 +40,12 @@ type Header struct {
 }
 
 type HeaderFlags struct {
-	qr     uint8
+	qr     uint16
 	opcode uint16
-	aa     uint8
-	tc     uint8
-	rd     uint8
-	ra     uint8
+	aa     uint16
+	tc     uint16
+	rd     uint16
+	ra     uint16
 	zcode  uint16
 	rcode  uint16
 }
@@ -93,19 +93,18 @@ func main() {
 			break
 		}
 
-		receivedData := string(buf[:size])
+		//	receivedData := string(buf[:size])
 		parseHeader, flags, _ := parseHeader(buf[:size])
+		//fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
-		fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
-
-		fmt.Printf("receivedData in hex: % x\n", receivedData)
+		//fmt.Printf("receivedData in hex: % x\n", receivedData)
 		fmt.Printf("parseHeader: % v\n", parseHeader)
 		fmt.Printf("flags: % v\n", flags)
 
 		response := msg.createResponse()
 		response.appendHeader(*parseHeader)
-		response.appendQuestion(msg.Question)
-		response.appendAnswer(msg.Answer)
+		//	response.appendQuestion(msg.Question)
+		//response.appendAnswer(msg.Answer)
 
 		fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response.value, source)
@@ -119,6 +118,7 @@ func newDNSMessage(id uint16) *DNSMessage {
 	return &DNSMessage{
 		Header: Header{
 			ID:      id,
+			Flags:   0,
 			QDCOUNT: 0,
 			ANCOUNT: 0,
 			NSCOUNT: 0,
@@ -170,7 +170,7 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 
 	h.Flags = binary.BigEndian.Uint16(b[2:4])
 	var v = &HeaderFlags{
-		qr:     h.isTrueFlagValue(qrMask),
+		qr:     1,//h.isTrueFlagValue(qrMask),
 		opcode: h.getFlagFlagValue(opcodeMask, 11),
 		aa:     h.isTrueFlagValue(aaMask),
 		tc:     h.isTrueFlagValue(tcMask),
@@ -179,7 +179,9 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 		zcode:  h.getFlagFlagValue(zMask, 4),
 		rcode:  h.getFlagFlagValue(rcodeMask, 0),
 	}
+
 	fmt.Printf("FLAGS: %v\n", v.qr)
+
 	h.QDCOUNT = binary.BigEndian.Uint16(b[4:6])
 	h.ANCOUNT = binary.BigEndian.Uint16(b[6:8])
 	h.NSCOUNT = binary.BigEndian.Uint16(b[8:10])
@@ -187,7 +189,12 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 	return h, v, nil
 }
 
-func (h *Header) isTrueFlagValue(mask uint16) uint8 {
+var c int = 0
+
+func (h *Header) isTrueFlagValue(mask uint16) uint16 {
+	fmt.Println(h.Flags & mask)
+	fmt.Println("coun5t: ", c)
+	c++
 	if h.Flags&mask != 0 {
 		return 1
 	}
@@ -195,13 +202,14 @@ func (h *Header) isTrueFlagValue(mask uint16) uint8 {
 }
 
 func (h *Header) getFlagFlagValue(mask uint16, shift uint16) uint16 {
+	fmt.Println("PPPP", (h.Flags&mask)>>shift)
 	return (h.Flags & mask) >> shift
 }
 
 func (r *Response) appendHeader(h Header) {
 	binary.BigEndian.PutUint16(r.value[0:2], h.ID)
 	binary.BigEndian.PutUint16(r.value[2:4], h.Flags)
-	//loop flags 
+	//loop flags
 	binary.BigEndian.PutUint16(r.value[4:6], h.QDCOUNT)
 	binary.BigEndian.PutUint16(r.value[6:8], h.ANCOUNT)
 	binary.BigEndian.PutUint16(r.value[8:10], h.NSCOUNT)
