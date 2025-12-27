@@ -170,7 +170,7 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 
 	h.Flags = binary.BigEndian.Uint16(b[2:4])
 	var v = &HeaderFlags{
-		qr:     1,//h.isTrueFlagValue(qrMask),
+		qr:     1, //h.isTrueFlagValue(qrMask),
 		opcode: h.getFlagFlagValue(opcodeMask, 11),
 		aa:     h.isTrueFlagValue(aaMask),
 		tc:     h.isTrueFlagValue(tcMask),
@@ -178,6 +178,10 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 		ra:     h.isTrueFlagValue(raMask),
 		zcode:  h.getFlagFlagValue(zMask, 4),
 		rcode:  h.getFlagFlagValue(rcodeMask, 0),
+	}
+
+	if v.opcode != 0 {
+		v.rcode = 4
 	}
 
 	fmt.Printf("FLAGS: %v\n", v.qr)
