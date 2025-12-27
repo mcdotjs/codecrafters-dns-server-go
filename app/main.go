@@ -95,7 +95,6 @@ func main() {
 		//	receivedData := string(buf[:size])
 		//msg.Header.Flags ^= qrMask
 		parseHeader, flags, _ := parseHeader(buf[:size])
-
 		if flags.opcode != 0 {
 			flags.rcode = 1
 		}
@@ -109,15 +108,17 @@ func main() {
 		response := msg.createResponse()
 		response.appendHeader(*parseHeader)
 
+		opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
 
-		// respFlags := uint16(0)
-		// respFlags |= qrMask                                      // QR = 1
-		// respFlags |= respFlags | rdMask // recursion available
+		respFlags := uint16(0)
+		respFlags |= qrMask             // QR = 1
+		respFlags |= respFlags | rdMask // recursion available
+		respFlags |= opcode             // recursion available
 		response.appendFlags(msg.Header.Flags)
 
-		fmt.Printf("this: %b\n", msg.Header.Flags)
+		fmt.Printf("this: %b\n", respFlags)
 		// fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response.value, source)
 		if err != nil {
