@@ -65,7 +65,7 @@ const rcodeMask = 15 << 0
 
 func main() {
 	msg := newDNSMessage(1234)
-	msg.Header.Flags ^= qrMask
+	//msg.Header.Flags ^= qrMask
 	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
 	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
@@ -95,6 +95,9 @@ func main() {
 
 		//	receivedData := string(buf[:size])
 		parseHeader, flags, _ := parseHeader(buf[:size])
+		if flags.opcode != 0 {
+			flags.rcode = 1
+		}
 		//fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
 		//fmt.Printf("receivedData in hex: % x\n", receivedData)
@@ -103,8 +106,8 @@ func main() {
 
 		response := msg.createResponse()
 		response.appendHeader(*parseHeader)
-		//	response.appendQuestion(msg.Question)
-		//response.appendAnswer(msg.Answer)
+		response.appendQuestion(msg.Question)
+		response.appendAnswer(msg.Answer)
 
 		fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response.value, source)
@@ -170,7 +173,7 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 
 	h.Flags = binary.BigEndian.Uint16(b[2:4])
 	var v = &HeaderFlags{
-		qr:     1, //h.isTrueFlagValue(qrMask),
+		qr:     h.isTrueFlagValue(qrMask),
 		opcode: h.getFlagFlagValue(opcodeMask, 11),
 		aa:     h.isTrueFlagValue(aaMask),
 		tc:     h.isTrueFlagValue(tcMask),
