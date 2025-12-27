@@ -69,7 +69,7 @@ func main() {
 	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
 	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
-	fmt.Printf("this po 16 bits: %016b\n", msg)
+	// fmt.Printf("this po 16 bits: %016b\n", msg)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
@@ -101,15 +101,15 @@ func main() {
 		//fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
 		//fmt.Printf("receivedData in hex: % x\n", receivedData)
-		fmt.Printf("parseHeader: % v\n", parseHeader)
-		fmt.Printf("flags: % v\n", flags)
+		// fmt.Printf("parseHeader: % v\n", parseHeader)
+		// fmt.Printf("flags: % v\n", flags)
 
 		response := msg.createResponse()
 		response.appendHeader(*parseHeader)
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
 
-		fmt.Printf("this po 16 bits: %016b\n", response)
+		// fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response.value, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
@@ -171,6 +171,8 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 	var h = &Header{}
 	h.ID = binary.BigEndian.Uint16(b[0:2])
 
+	fmt.Printf("ID: %v\n", h.ID)
+	fmt.Printf("Flags: %v\n", h.Flags)
 	h.Flags = binary.BigEndian.Uint16(b[2:4])
 	var v = &HeaderFlags{
 		qr:     h.isTrueFlagValue(qrMask),
@@ -187,7 +189,8 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 		v.rcode = 4
 	}
 
-	fmt.Printf("FLAGS: %v\n", v.qr)
+	fmt.Printf("qr: %v\n", v.qr)
+	fmt.Printf("opcode: %v\n", v.opcode)
 
 	h.QDCOUNT = binary.BigEndian.Uint16(b[4:6])
 	h.ANCOUNT = binary.BigEndian.Uint16(b[6:8])
@@ -196,12 +199,7 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 	return h, v, nil
 }
 
-var c int = 0
-
 func (h *Header) isTrueFlagValue(mask uint16) uint16 {
-	fmt.Println(h.Flags & mask)
-	fmt.Println("coun5t: ", c)
-	c++
 	if h.Flags&mask != 0 {
 		return 1
 	}
@@ -209,7 +207,6 @@ func (h *Header) isTrueFlagValue(mask uint16) uint16 {
 }
 
 func (h *Header) getFlagFlagValue(mask uint16, shift uint16) uint16 {
-	fmt.Println("PPPP", (h.Flags&mask)>>shift)
 	return (h.Flags & mask) >> shift
 }
 
