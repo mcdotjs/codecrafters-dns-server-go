@@ -66,8 +66,8 @@ const rcodeMask = 15 << 0
 func main() {
 	msg := newDNSMessage(1234)
 	//msg.Header.Flags ^= qrMask
-	// msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
-	// msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
+	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
+	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
@@ -109,13 +109,14 @@ func main() {
 		response.appendHeader(*requestHeader)
 
 		// opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
+		fmt.Printf("JJJJJ _____%016b\n______%016b\n", binary.BigEndian.Uint16(buf[2:4]), requestHeader.Flags)
 		opcode := requestHeader.Flags & opcodeMask
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
 		fmt.Printf("respFlags0: %b\n", respFlags)
-		respFlags |= qrMask            // QR = 1
+		respFlags |= qrMask // QR = 1
 		fmt.Printf("respFlags1: %b\n", respFlags)
 		respFlags |= requestHeader.Flags & rdMask // recursion available
 		fmt.Printf("respFlags2: %b\n", respFlags)
