@@ -117,7 +117,7 @@ func main() {
 		fmt.Printf("respFlags0: %b\n", respFlags)
 		respFlags |= qrMask            // QR = 1
 		fmt.Printf("respFlags1: %b\n", respFlags)
-		respFlags |= requestHeader.Flags | rdMask // recursion available
+		respFlags |= requestHeader.Flags & rdMask // recursion available
 		fmt.Printf("respFlags2: %b\n", respFlags)
 		respFlags |= opcode
 		fmt.Printf("respFlags3: %b\n", respFlags)
