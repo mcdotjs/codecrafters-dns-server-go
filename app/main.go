@@ -108,14 +108,16 @@ func main() {
 		response := msg.createResponse()
 		response.appendHeader(*parseHeader)
 
-		opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
+		//opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
+		val := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask & qrMask & rdMask
+		fmt.Printf("opcode: %016b\n", val)
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
-		respFlags |= qrMask             // QR = 1
-		respFlags |= respFlags | rdMask // recursion available
-		respFlags |= opcode    
+		// respFlags |= qrMask             // QR = 1
+		// respFlags |= flags | rdMask // recursion available
+		respFlags |= val
 
 		if flags.opcode != 0 {
 			respFlags |= uint16(4)
