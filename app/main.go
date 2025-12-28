@@ -94,7 +94,7 @@ func main() {
 
 		//	receivedData := string(buf[:size])
 		//msg.Header.Flags ^= qrMask
-		parseHeader, flags, _ := parseHeader(buf[:size])
+		requestHeader, flags, _ := parseHeader(buf[:size])
 		if flags.opcode != 0 {
 			flags.rcode = 1
 		}
@@ -106,25 +106,27 @@ func main() {
 
 		fmt.Printf("this po 16 bits: %016b\n", msg.Header.Flags)
 		response := msg.createResponse()
-		response.appendHeader(*parseHeader)
+		response.appendHeader(*requestHeader)
 
-		//opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
-		val := binary.BigEndian.Uint16(buf[2:4]) & (opcodeMask | qrMask | rdMask)
-		fmt.Printf("opcode: %016b\n", val)
+		// opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
+		opcode := requestHeader.Flags & opcodeMask
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
-		// respFlags |= qrMask             // QR = 1
-		// respFlags |= flags | rdMask // recursion available
-		respFlags |= val
-
+		fmt.Printf("respFlags0: %b\n", respFlags)
+		respFlags |= qrMask            // QR = 1
+		fmt.Printf("respFlags1: %b\n", respFlags)
+		respFlags |= requestHeader.Flags | rdMask // recursion available
+		fmt.Printf("respFlags2: %b\n", respFlags)
+		respFlags |= opcode
+		fmt.Printf("respFlags3: %b\n", respFlags)
 		if flags.opcode != 0 {
 			respFlags |= uint16(4)
 		}
 		response.appendFlags(respFlags)
 
-		fmt.Printf("this: %b\n", respFlags)
+		fmt.Printf("respFlags: %b\n", respFlags)
 		// fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response.value, source)
 		if err != nil {
