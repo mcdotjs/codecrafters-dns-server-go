@@ -99,10 +99,9 @@ func main() {
 
 		opcode := requestHeader.Flags & opcodeMask
 
-
-
-	//	requestQuestion := parseQuetion(buf[12:size])
-		response.appendQuestion(msg.Question)
+		requestQuestion := parseQuetion(buf[12:size])
+		fmt.Println("lllll", string(requestQuestion.Name))
+		response.appendQuestion(*requestQuestion)
 		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
@@ -170,13 +169,25 @@ func (m *DNSMessage) createResponse() *Response {
 
 func parseQuetion(b []byte) *Question {
 	var q = &Question{}
-
-	// q.Name = binary.BigEndian.Uint16(b[4:6])
-	// q.Type = binary.BigEndian.Uint16(b[6:8])
-	// q.Class = binary.BigEndian.Uint16(b[8:10])
+	var c int
+	var res string
+	for {
+		ch := b[c]
+		if ch == byte('\x00') {
+			break
+		}
+		fmt.Println(c, "__", (rune(ch)))
+		res += string(ch)
+		c++
+	}
+	q.Name = b[:c]
+	k := c + 1
+	q.Type = binary.BigEndian.Uint16(b[k : k+2])
+	q.Class = binary.BigEndian.Uint16(b[k+2 : k+4])
+	fmt.Println(string(q.Name), q.Type, q.Class, res)
 	return q
-}
 
+}
 func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 	if len(b) < 12 {
 		return nil, nil, fmt.Errorf("header has to be 12 bytes")
