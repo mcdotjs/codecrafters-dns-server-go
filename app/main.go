@@ -57,6 +57,7 @@ const tcMask = 1 << 9
 const rdMask = 1 << 8
 const raMask = 1 << 7
 const zMask = 7 << 4
+
 // The number you shift is the bit pattern, not the bit width.
 // const rcodeMask_ =  4 << 0 wrong
 // const rcodeMask =  15
@@ -97,11 +98,15 @@ func main() {
 		response.appendHeader(*requestHeader)
 
 		opcode := requestHeader.Flags & opcodeMask
+
+
+
+	//	requestQuestion := parseQuetion(buf[12:size])
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
-		respFlags |= qrMask // QR = 1
+		respFlags |= qrMask                       // QR = 1
 		respFlags |= requestHeader.Flags & rdMask // recursion available
 		respFlags |= opcode
 		if flags.opcode != 0 {
@@ -161,6 +166,15 @@ func newResponse() *Response {
 
 func (m *DNSMessage) createResponse() *Response {
 	return newResponse()
+}
+
+func parseQuetion(b []byte) *Question {
+	var q = &Question{}
+
+	// q.Name = binary.BigEndian.Uint16(b[4:6])
+	// q.Type = binary.BigEndian.Uint16(b[6:8])
+	// q.Class = binary.BigEndian.Uint16(b[8:10])
+	return q
 }
 
 func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
