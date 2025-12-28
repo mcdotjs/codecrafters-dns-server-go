@@ -91,9 +91,6 @@ func main() {
 		}
 
 		requestHeader, flags, _ := parseHeader(buf[:size])
-		if flags.opcode != 0 {
-			flags.rcode = 1
-		}
 
 		requestHeader.ANCOUNT = 1
 		response := msg.createResponse()
@@ -187,14 +184,9 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 		rcode:  h.getFlagFlagValue(rcodeMask, 0),
 	}
 
-	fmt.Printf("Flags: %v\n", h.Flags)
-	fmt.Printf("Flags: %b\n", h.Flags)
 	if v.opcode != 0 {
 		v.rcode = 4
 	}
-
-	fmt.Printf("qr: %v\n", v.qr)
-	fmt.Printf("opcode: %v\n", v.opcode)
 
 	h.QDCOUNT = binary.BigEndian.Uint16(b[4:6])
 	h.ANCOUNT = binary.BigEndian.Uint16(b[6:8])
