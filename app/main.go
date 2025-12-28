@@ -104,7 +104,7 @@ func main() {
 		fmt.Printf("requestHeader ANCOUNT: % v\n", requestHeader.ANCOUNT)
 		// fmt.Printf("flags: % v\n", flags)
 		fmt.Printf("this po 16 bits: %016b\n", msg.Header.ANCOUNT)
-		msg.Header.ANCOUNT = 1
+		requestHeader.ANCOUNT = 1
 		response := msg.createResponse()
 		response.appendHeader(*requestHeader)
 
