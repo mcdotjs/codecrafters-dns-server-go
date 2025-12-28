@@ -101,15 +101,15 @@ func main() {
 		//fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
 		//fmt.Printf("receivedData in hex: % x\n", receivedData)
-		// fmt.Printf("parseHeader: % v\n", parseHeader)
+		fmt.Printf("requestHeader ANCOUNT: % v\n", requestHeader.ANCOUNT)
 		// fmt.Printf("flags: % v\n", flags)
-
-		fmt.Printf("this po 16 bits: %016b\n", msg.Header.Flags)
+		fmt.Printf("this po 16 bits: %016b\n", msg.Header.ANCOUNT)
+		msg.Header.ANCOUNT = 1
 		response := msg.createResponse()
 		response.appendHeader(*requestHeader)
 
 		// opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
-		fmt.Printf("JJJJJ _____%016b\n______%016b\n", binary.BigEndian.Uint16(buf[2:4]), requestHeader.Flags)
+		fmt.Printf("JJJJJ %016b\n %016b\n", binary.BigEndian.Uint16(buf[2:4]), requestHeader.Flags)
 		opcode := requestHeader.Flags & opcodeMask
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
@@ -142,7 +142,7 @@ func newDNSMessage(id uint16) *DNSMessage {
 			ID:      id,
 			Flags:   0,
 			QDCOUNT: 0,
-			ANCOUNT: 1,
+			ANCOUNT: 0,
 			NSCOUNT: 0,
 			ARCOUNT: 0,
 		},
