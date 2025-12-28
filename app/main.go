@@ -109,7 +109,7 @@ func main() {
 		response.appendHeader(*parseHeader)
 
 		//opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
-		val := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask & qrMask & rdMask
+		val := binary.BigEndian.Uint16(buf[2:4]) & (opcodeMask | qrMask | rdMask)
 		fmt.Printf("opcode: %016b\n", val)
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
