@@ -142,7 +142,7 @@ func newDNSMessage(id uint16) *DNSMessage {
 			ID:      id,
 			Flags:   0,
 			QDCOUNT: 0,
-			ANCOUNT: 0,
+			ANCOUNT: 1,
 			NSCOUNT: 0,
 			ARCOUNT: 0,
 		},
