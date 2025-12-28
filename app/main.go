@@ -57,7 +57,6 @@ const tcMask = 1 << 9
 const rdMask = 1 << 8
 const raMask = 1 << 7
 const zMask = 7 << 4
-
 // The number you shift is the bit pattern, not the bit width.
 // const rcodeMask_ =  4 << 0 wrong
 // const rcodeMask =  15
@@ -65,7 +64,6 @@ const rcodeMask = 15 << 0
 
 func main() {
 	msg := newDNSMessage(1234)
-	//msg.Header.Flags ^= qrMask
 	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
 	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
@@ -92,43 +90,29 @@ func main() {
 			break
 		}
 
-		//	receivedData := string(buf[:size])
-		//msg.Header.Flags ^= qrMask
 		requestHeader, flags, _ := parseHeader(buf[:size])
 		if flags.opcode != 0 {
 			flags.rcode = 1
 		}
-		//fmt.Printf("Received %d bytes from %s: %s\n", size, source, receivedData)
 
-		//fmt.Printf("receivedData in hex: % x\n", receivedData)
-		fmt.Printf("requestHeader ANCOUNT: % v\n", requestHeader.ANCOUNT)
-		// fmt.Printf("flags: % v\n", flags)
-		fmt.Printf("this po 16 bits: %016b\n", msg.Header.ANCOUNT)
 		requestHeader.ANCOUNT = 1
 		response := msg.createResponse()
 		response.appendHeader(*requestHeader)
 
-		// opcode := binary.BigEndian.Uint16(buf[2:4]) & opcodeMask
-		fmt.Printf("JJJJJ %016b\n %016b\n", binary.BigEndian.Uint16(buf[2:4]), requestHeader.Flags)
 		opcode := requestHeader.Flags & opcodeMask
 		response.appendQuestion(msg.Question)
 		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
-		fmt.Printf("respFlags0: %b\n", respFlags)
 		respFlags |= qrMask // QR = 1
-		fmt.Printf("respFlags1: %b\n", respFlags)
 		respFlags |= requestHeader.Flags & rdMask // recursion available
-		fmt.Printf("respFlags2: %b\n", respFlags)
 		respFlags |= opcode
-		fmt.Printf("respFlags3: %b\n", respFlags)
 		if flags.opcode != 0 {
 			respFlags |= uint16(4)
 		}
+
 		response.appendFlags(respFlags)
 
-		fmt.Printf("respFlags: %b\n", respFlags)
-		// fmt.Printf("this po 16 bits: %016b\n", response)
 		_, err = udpConn.WriteToUDP(response.value, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
