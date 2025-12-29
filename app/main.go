@@ -99,10 +99,13 @@ func main() {
 
 		opcode := requestHeader.Flags & opcodeMask
 
-		requestQuestion := parseQuetion(buf[12:size])
+		requestQuestion, l := parseQuetion(buf[12:size])
+		fmt.Println("length", l)
+		//10 lebo c + 1
+		requestAnswer := parseAnswer(buf[(10 + l):size])
 		fmt.Println("lllll", string(requestQuestion.Name))
 		response.appendQuestion(*requestQuestion)
-		response.appendAnswer(msg.Answer)
+		response.appendAnswer(*requestAnswer)
 
 		respFlags := uint16(0)
 		respFlags |= qrMask                       // QR = 1
@@ -167,7 +170,43 @@ func (m *DNSMessage) createResponse() *Response {
 	return newResponse()
 }
 
-func parseQuetion(b []byte) *Question {
+func parseAnswer(b []byte) *Answer {
+	var a = &Answer{}
+	var c int
+	var res string
+	for {
+		ch := b[c]
+		if ch == byte('\x00') {
+			break
+		}
+		fmt.Println(c, "__", (rune(ch)))
+		res += string(ch)
+		c++
+	}
+	a.Name = b[:c]
+	k := c + 1
+	a.Type = binary.BigEndian.Uint16(b[k : k+2])
+	a.Class = binary.BigEndian.Uint16(b[k+2 : k+4])
+
+	var idx int = k + 4
+	a.TTL = binary.BigEndian.Uint32(b[idx : idx+4])
+
+	idx += 4
+	a.Length = binary.BigEndian.Uint16(b[idx : idx+2])
+
+	idx += 2
+	tempData := binary.BigEndian.Uint16(b[idx : idx+4])
+	r := rune(0)
+	for i := range tempData {
+		r += rune(i)
+	}
+	a.Data = r
+	fmt.Println("ANSWER", string(a.Name), a.Type, a.Class, a.Data, res)
+	return a
+
+}
+
+func parseQuetion(b []byte) (*Question, int) {
 	var q = &Question{}
 	var c int
 	var res string
@@ -184,10 +223,10 @@ func parseQuetion(b []byte) *Question {
 	k := c + 1
 	q.Type = binary.BigEndian.Uint16(b[k : k+2])
 	q.Class = binary.BigEndian.Uint16(b[k+2 : k+4])
-	fmt.Println(string(q.Name), q.Type, q.Class, res)
-	return q
-
+	fmt.Println("QUESTION", string(q.Name), q.Type, q.Class, res)
+	return q, k + 4
 }
+
 func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 	if len(b) < 12 {
 		return nil, nil, fmt.Errorf("header has to be 12 bytes")
