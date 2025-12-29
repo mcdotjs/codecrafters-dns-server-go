@@ -102,7 +102,7 @@ func main() {
 		requestQuestion, l := parseQuetion(buf[12:size])
 		fmt.Println("length", l)
 		//10 lebo c + 1
-		requestAnswer := parseAnswer(buf[(10 + l):size])
+		requestAnswer := parseAnswer(buf[(l):size])
 		fmt.Println("lllll", string(requestQuestion.Name))
 		response.appendQuestion(*requestQuestion)
 		response.appendAnswer(*requestAnswer)
