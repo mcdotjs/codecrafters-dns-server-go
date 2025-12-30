@@ -65,8 +65,8 @@ const rcodeMask = 15 << 0
 
 func main() {
 	msg := newDNSMessage(1234)
-	msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
-	msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
+	//msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
+	//msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
