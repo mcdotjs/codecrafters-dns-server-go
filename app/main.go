@@ -95,27 +95,11 @@ func main() {
 		requestHeader, flags, _ := parseHeader(buf[:size])
 		// loop requestHeader.QDCOUNT times
 		fmt.Println("requestHeader:", requestHeader.QDCOUNT)
-		requestHeader.ANCOUNT = 1
 		response := msg.createResponse()
+		offset := 12
+
 		response.appendHeader(*requestHeader)
 		opcode := requestHeader.Flags & opcodeMask
-
-		requestQuestion, l := parseQuestion(buf[12:size])
-		response.appendQuestion(*requestQuestion)
-		fmt.Println("length", l)
-
-		respAnswer := &Answer{
-			Name:   requestQuestion.Name,
-			Type:   requestQuestion.Type,
-			Class:  requestQuestion.Class,
-			TTL:    60,
-			Length: 4,
-			Data:   []byte{8, 8, 8, 8},
-		}
-		fmt.Println("lllll", string(requestQuestion.Name))
-		fmt.Println("rdata??", respAnswer.Data)
-
-		response.appendAnswer(*respAnswer)
 
 		respFlags := uint16(0)
 		respFlags |= qrMask                       // QR = 1
@@ -126,6 +110,28 @@ func main() {
 		}
 
 		response.appendFlags(respFlags)
+		for qcount := range requestHeader.QDCOUNT {
+			fmt.Println(qcount, "kolecko")
+			requestHeader.ANCOUNT++
+			requestQuestion, l := parseQuestion(buf[offset:size])
+			response.appendQuestion(*requestQuestion)
+			fmt.Println("length", l)
+
+			respAnswer := &Answer{
+				Name:   requestQuestion.Name,
+				Type:   requestQuestion.Type,
+				Class:  requestQuestion.Class,
+				TTL:    60,
+				Length: 4,
+				Data:   []byte{8, 8, 8, 8},
+			}
+			fmt.Println("lllll", string(requestQuestion.Name))
+
+			fmt.Println("rdata??", respAnswer.Data)
+
+			response.appendAnswer(*respAnswer)
+			offset = l
+		}
 
 		_, err = udpConn.WriteToUDP(response.value, source)
 		if err != nil {
