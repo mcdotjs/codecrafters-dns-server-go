@@ -97,7 +97,7 @@ func main() {
 		requestHeader.ANCOUNT = 1
 		response := msg.createResponse()
 		response.appendHeader(*requestHeader)
-
+		fmt.Println("req id", requestHeader.ID)
 		opcode := requestHeader.Flags & opcodeMask
 
 		requestQuestion, l := parseQuestion(buf[12:size])
