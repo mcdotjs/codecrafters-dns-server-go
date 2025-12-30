@@ -103,20 +103,19 @@ func main() {
 		requestQuestion, l := parseQuestion(buf[12:size])
 		response.appendQuestion(*requestQuestion)
 		fmt.Println("length", l)
-
 		//10 lebo c + 1
-		requestAnswer := &Answer{
+		respAnswer := &Answer{
 			Name:   requestQuestion.Name,
 			Type:   requestQuestion.Type,
 			Class:  requestQuestion.Class,
 			TTL:    60,
 			Length: 4,
-			Data:   buf[l : l+int(4)],
+			Data:   []byte{8, 8, 8, 8},
 		}
 		fmt.Println("lllll", string(requestQuestion.Name))
-		fmt.Println("rdata??", requestAnswer.Data)
+		fmt.Println("rdata??", respAnswer.Data)
 
-		response.appendAnswer(*requestAnswer)
+		response.appendAnswer(*respAnswer)
 
 		respFlags := uint16(0)
 		respFlags |= qrMask                       // QR = 1
@@ -327,9 +326,9 @@ func encodeName(name string) []byte {
 }
 func (r *Response) appendQuestion(q Question) {
 	r.value = append(r.value, encodeName(string(q.Name))...)
-	//not 
+	//bs!!
 	//r.value = append(r.value, q.Name...)
-	r.value = append(r.value, byte('\x00'))
+	//r.value = append(r.value, byte('\x00'))
 
 	classAndType := make([]byte, 4)
 	binary.BigEndian.PutUint16(classAndType[0:2], q.Type)
