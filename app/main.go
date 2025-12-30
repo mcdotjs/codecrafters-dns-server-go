@@ -105,6 +105,8 @@ func main() {
 		//	requestAnswer := parseAnswer(buf[(12 + l):size])
 		fmt.Println("lllll", string(requestQuestion.Name))
 		response.appendQuestion(*requestQuestion)
+		fmt.Println("rdata??", msg.Answer.Data)
+		msg.Answer.Data = l
 		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
@@ -152,7 +154,6 @@ func (m *DNSMessage) addQuestion(name []byte, t uint16, c uint16) {
 	m.Question.Name = name
 	m.Question.Type = t
 	m.Question.Class = c
-	m.Answer.Data = len(name) + 4
 	m.Header.QDCOUNT++
 }
 
