@@ -337,8 +337,9 @@ func (r *Response) appendQuestion(q Question) {
 }
 
 func (r *Response) appendAnswer(a Answer) {
-	r.value = append(r.value, a.Name...)
-	r.value = append(r.value, byte('\x00'))
+	r.value = append(r.value, encodeName(string(a.Name))...)
+	// r.value = append(r.value, a.Name...)
+	// r.value = append(r.value, byte('\x00'))
 
 	classAndType := make([]byte, 4)
 	binary.BigEndian.PutUint16(classAndType[0:2], a.Type)
