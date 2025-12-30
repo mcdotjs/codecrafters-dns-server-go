@@ -130,7 +130,6 @@ func main() {
 			fmt.Println("rdata??", respAnswer.Data)
 
 			response.appendAnswer(*respAnswer)
-			offset = l
 		}
 
 		_, err = udpConn.WriteToUDP(response.value, source)
@@ -186,11 +185,13 @@ func (m *DNSMessage) createResponse() *Response {
 	return newResponse()
 }
 func parseQuestion(b []byte) (*Question, int) {
+	fmt.Println("len", len(b))
 	q := &Question{}
 	i := 0
 	var labels []string
 
 	for {
+		fmt.Println("start: ", i)
 		l := int(b[i])
 		if l == 0 {
 			i++
@@ -199,6 +200,7 @@ func parseQuestion(b []byte) (*Question, int) {
 		i++
 		labels = append(labels, string(b[i:i+l]))
 		i += l
+		fmt.Println("end: ", i)
 	}
 
 	q.Name = []byte(strings.Join(labels, "."))
