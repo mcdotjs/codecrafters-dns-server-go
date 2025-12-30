@@ -152,6 +152,7 @@ func (m *DNSMessage) addQuestion(name []byte, t uint16, c uint16) {
 	m.Question.Name = name
 	m.Question.Type = t
 	m.Question.Class = c
+	m.Answer.Data = len(name) + 4
 	m.Header.QDCOUNT++
 }
 
