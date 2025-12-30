@@ -93,17 +93,17 @@ func main() {
 		}
 
 		requestHeader, flags, _ := parseHeader(buf[:size])
-
+		// loop requestHeader.QDCOUNT times
+		fmt.Println("requestHeader:", requestHeader.QDCOUNT)
 		requestHeader.ANCOUNT = 1
 		response := msg.createResponse()
 		response.appendHeader(*requestHeader)
-		fmt.Println("req id", requestHeader.ID)
 		opcode := requestHeader.Flags & opcodeMask
 
 		requestQuestion, l := parseQuestion(buf[12:size])
 		response.appendQuestion(*requestQuestion)
 		fmt.Println("length", l)
-		//10 lebo c + 1
+
 		respAnswer := &Answer{
 			Name:   requestQuestion.Name,
 			Type:   requestQuestion.Type,
@@ -261,8 +261,8 @@ func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
 	if len(b) < 12 {
 		return nil, nil, fmt.Errorf("header has to be 12 bytes")
 	}
-
 	var h = &Header{}
+	fmt.Println(h.QDCOUNT)
 	h.ID = binary.BigEndian.Uint16(b[0:2])
 
 	fmt.Printf("ID: %v\n", h.ID)
