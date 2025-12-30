@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"net"
+	"strings"
 )
 
 // Ensures gofmt doesn't remove the "net" import in stage 1 (feel free to remove this!)
@@ -99,8 +100,10 @@ func main() {
 
 		opcode := requestHeader.Flags & opcodeMask
 
-		requestQuestion, l := parseQuetion(buf[12:size])
+		requestQuestion, l := parseQuestion(buf[12:size])
+		response.appendQuestion(*requestQuestion)
 		fmt.Println("length", l)
+
 		//10 lebo c + 1
 		requestAnswer := &Answer{
 			Name:   requestQuestion.Name,
@@ -111,7 +114,6 @@ func main() {
 			Data:   buf[l : l+int(4)],
 		}
 		fmt.Println("lllll", string(requestQuestion.Name))
-		response.appendQuestion(*requestQuestion)
 		fmt.Println("rdata??", requestAnswer.Data)
 
 		response.appendAnswer(*requestAnswer)
@@ -178,7 +180,28 @@ func newResponse() *Response {
 func (m *DNSMessage) createResponse() *Response {
 	return newResponse()
 }
+func parseQuestion(b []byte) (*Question, int) {
+    q := &Question{}
+    i := 0
+    var labels []string
 
+    for {
+        l := int(b[i])
+        if l == 0 {
+            i++
+            break
+        }
+        i++
+        labels = append(labels, string(b[i:i+l]))
+        i += l
+    }
+
+    q.Name = []byte(strings.Join(labels, "."))
+    q.Type = binary.BigEndian.Uint16(b[i : i+2])
+    q.Class = binary.BigEndian.Uint16(b[i+2 : i+4])
+
+    return q, i + 4
+}
 func parseAnswer(b []byte) *Answer {
 	var a = &Answer{}
 	var c int
