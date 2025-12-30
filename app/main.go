@@ -102,11 +102,13 @@ func main() {
 		requestQuestion, l := parseQuetion(buf[12:size])
 		fmt.Println("length", l)
 		//10 lebo c + 1
-		//	requestAnswer := parseAnswer(buf[(12 + l):size])
+		//requestAnswer := parseAnswer(buf[(12 + l):size])
 		fmt.Println("lllll", string(requestQuestion.Name))
 		response.appendQuestion(*requestQuestion)
 		fmt.Println("rdata??", msg.Answer.Data)
-		msg.Answer.Data = l
+		msg.Answer.Data = []byte{8, 8, 8, 8}
+		fmt.Println("2rdata??", msg.Answer.Data)
+		msg.Answer.Length = 4
 		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
@@ -197,12 +199,7 @@ func parseAnswer(b []byte) *Answer {
 	a.Length = binary.BigEndian.Uint16(b[idx : idx+2])
 
 	idx += 2
-	tempData := binary.BigEndian.Uint16(b[idx : idx+int(a.Length)])
-	r := rune(0)
-	for i := range tempData {
-		r += rune(i)
-	}
-	a.Data = r
+	a.Data = b[idx : idx+int(a.Length)]
 	fmt.Println("ANSWER", string(a.Name), a.Type, a.Class, a.Data, res)
 	return a
 
