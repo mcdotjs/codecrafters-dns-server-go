@@ -102,10 +102,10 @@ func main() {
 		requestQuestion, l := parseQuetion(buf[12:size])
 		fmt.Println("length", l)
 		//10 lebo c + 1
-		requestAnswer := parseAnswer(buf[(l):size])
+		//	requestAnswer := parseAnswer(buf[(12 + l):size])
 		fmt.Println("lllll", string(requestQuestion.Name))
 		response.appendQuestion(*requestQuestion)
-		response.appendAnswer(*requestAnswer)
+		response.appendAnswer(msg.Answer)
 
 		respFlags := uint16(0)
 		respFlags |= qrMask                       // QR = 1
@@ -195,7 +195,7 @@ func parseAnswer(b []byte) *Answer {
 	a.Length = binary.BigEndian.Uint16(b[idx : idx+2])
 
 	idx += 2
-	tempData := binary.BigEndian.Uint16(b[idx : idx+4])
+	tempData := binary.BigEndian.Uint16(b[idx : idx+int(a.Length)])
 	r := rune(0)
 	for i := range tempData {
 		r += rune(i)
@@ -208,23 +208,27 @@ func parseAnswer(b []byte) *Answer {
 
 func parseQuetion(b []byte) (*Question, int) {
 	var q = &Question{}
-	var c int
 	var res string
+	var length int = 0
+	var i int = 0
 	for {
-		ch := b[c]
-		if ch == byte('\x00') {
+		length = int(b[i])
+		if length == 0 {
+			i++
 			break
 		}
-		fmt.Println(c, "__", (rune(ch)))
-		res += string(ch)
-		c++
+		i++
+		res += string(b[i : i+length])
+		if length > 0 {
+			res += "."
+		}
+		i += length
 	}
-	q.Name = b[:c]
-	k := c + 1
-	q.Type = binary.BigEndian.Uint16(b[k : k+2])
-	q.Class = binary.BigEndian.Uint16(b[k+2 : k+4])
+	q.Name = []byte(res)
+	q.Type = binary.BigEndian.Uint16(b[length : length+2])
+	q.Class = binary.BigEndian.Uint16(b[length+2 : length+4])
 	fmt.Println("QUESTION", string(q.Name), q.Type, q.Class, res)
-	return q, k + 4
+	return q, len(res)
 }
 
 func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
