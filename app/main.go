@@ -181,26 +181,26 @@ func (m *DNSMessage) createResponse() *Response {
 	return newResponse()
 }
 func parseQuestion(b []byte) (*Question, int) {
-    q := &Question{}
-    i := 0
-    var labels []string
+	q := &Question{}
+	i := 0
+	var labels []string
 
-    for {
-        l := int(b[i])
-        if l == 0 {
-            i++
-            break
-        }
-        i++
-        labels = append(labels, string(b[i:i+l]))
-        i += l
-    }
+	for {
+		l := int(b[i])
+		if l == 0 {
+			i++
+			break
+		}
+		i++
+		labels = append(labels, string(b[i:i+l]))
+		i += l
+	}
 
-    q.Name = []byte(strings.Join(labels, "."))
-    q.Type = binary.BigEndian.Uint16(b[i : i+2])
-    q.Class = binary.BigEndian.Uint16(b[i+2 : i+4])
+	q.Name = []byte(strings.Join(labels, "."))
+	q.Type = binary.BigEndian.Uint16(b[i : i+2])
+	q.Class = binary.BigEndian.Uint16(b[i+2 : i+4])
 
-    return q, i + 4
+	return q, i + 4
 }
 func parseAnswer(b []byte) *Answer {
 	var a = &Answer{}
@@ -314,9 +314,21 @@ func (r *Response) appendHeader(h Header) {
 	binary.BigEndian.PutUint16(r.value[8:10], h.NSCOUNT)
 	binary.BigEndian.PutUint16(r.value[10:12], h.ARCOUNT)
 }
-
+func encodeName(name string) []byte {
+	var out []byte
+	var splits = strings.Split(name, ".")
+	for _, p := range splits {
+		out = append(out, byte(len(p)))
+		//nice
+		out = append(out, []byte(p)...)
+	}
+	out = append(out, 0)
+	return out
+}
 func (r *Response) appendQuestion(q Question) {
-	r.value = append(r.value, q.Name...)
+	r.value = append(r.value, encodeName(string(q.Name))...)
+	//not 
+	//r.value = append(r.value, q.Name...)
 	r.value = append(r.value, byte('\x00'))
 
 	classAndType := make([]byte, 4)
