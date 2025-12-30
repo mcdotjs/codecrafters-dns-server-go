@@ -102,14 +102,19 @@ func main() {
 		requestQuestion, l := parseQuetion(buf[12:size])
 		fmt.Println("length", l)
 		//10 lebo c + 1
-		//requestAnswer := parseAnswer(buf[(12 + l):size])
+		requestAnswer := &Answer{
+			Name:   requestQuestion.Name,
+			Type:   requestQuestion.Type,
+			Class:  requestQuestion.Class,
+			TTL:    60,
+			Length: 4,
+			Data:   buf[l : l+int(4)],
+		}
 		fmt.Println("lllll", string(requestQuestion.Name))
 		response.appendQuestion(*requestQuestion)
-		fmt.Println("rdata??", msg.Answer.Data)
-		msg.Answer.Data = []byte{8, 8, 8, 8}
-		fmt.Println("2rdata??", msg.Answer.Data)
-		msg.Answer.Length = 4
-		response.appendAnswer(msg.Answer)
+		fmt.Println("rdata??", requestAnswer.Data)
+
+		response.appendAnswer(*requestAnswer)
 
 		respFlags := uint16(0)
 		respFlags |= qrMask                       // QR = 1
@@ -224,10 +229,10 @@ func parseQuetion(b []byte) (*Question, int) {
 		i += length
 	}
 	q.Name = []byte(res)
-	q.Type = binary.BigEndian.Uint16(b[length : length+2])
-	q.Class = binary.BigEndian.Uint16(b[length+2 : length+4])
+	q.Type = binary.BigEndian.Uint16(b[i : i+2])
+	q.Class = binary.BigEndian.Uint16(b[i+2 : i+4])
 	fmt.Println("QUESTION", string(q.Name), q.Type, q.Class, res)
-	return q, len(res)
+	return q, i + 4
 }
 
 func parseHeader(b []byte) (*Header, *HeaderFlags, error) {
