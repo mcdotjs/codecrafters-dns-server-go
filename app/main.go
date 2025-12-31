@@ -110,12 +110,13 @@ func main() {
 		}
 
 		response.appendFlags(respFlags)
+		var tempAnswers []Answer
 		for qcount := range requestHeader.QDCOUNT {
 			fmt.Println(qcount, "kolecko")
 			requestHeader.ANCOUNT++
-			requestQuestion, l := parseQuestion(buf[offset:size])
+			requestQuestion, _ := parseQuestion(buf[offset:size])
 			response.appendQuestion(*requestQuestion)
-			fmt.Println("length", l)
+			//fmt.Println("length", l)
 
 			respAnswer := &Answer{
 				Name:   requestQuestion.Name,
@@ -125,13 +126,17 @@ func main() {
 				Length: 4,
 				Data:   []byte{8, 8, 8, 8},
 			}
-			fmt.Println("lllll", string(requestQuestion.Name))
+			//fmt.Println("lllll", string(requestQuestion.Name))
 
-			fmt.Println("rdata??", respAnswer.Data)
-
-			response.appendAnswer(*respAnswer)
+			//fmt.Println("rdata??", respAnswer.Data)
+			tempAnswers = append(tempAnswers, *respAnswer)
+			//		response.appendAnswer(*respAnswer)
 		}
 
+		for _, a := range tempAnswers {
+			fmt.Println(a, "answers kolecko")
+			response.appendAnswer(a)
+		}
 		_, err = udpConn.WriteToUDP(response.value, source)
 		if err != nil {
 			fmt.Println("Failed to send response:", err)
@@ -345,9 +350,9 @@ func (r *Response) appendQuestion(q Question) {
 }
 
 func (r *Response) appendAnswer(a Answer) {
-	fmt.Println("NAME: append: ",string(a.Name))
+	fmt.Println("NAME: append: ", string(a.Name))
 	r.value = append(r.value, encodeName(string(a.Name))...)
-	fmt.Println("response: append: ",string(r.value))
+	fmt.Println("response: append: ", string(r.value))
 	// r.value = append(r.value, a.Name...)
 	// r.value = append(r.value, byte('\x00'))
 
