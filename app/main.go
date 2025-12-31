@@ -97,7 +97,7 @@ func main() {
 		fmt.Println("requestHeader:", requestHeader.QDCOUNT)
 		response := msg.createResponse()
 		offset := 12
-
+		requestHeader.ANCOUNT = requestHeader.QDCOUNT
 		response.appendHeader(*requestHeader)
 		opcode := requestHeader.Flags & opcodeMask
 
@@ -191,7 +191,7 @@ func parseQuestion(b []byte) (*Question, int) {
 	var labels []string
 
 	for {
-		fmt.Println("start: ", i)
+		// fmt.Println("start: ", i)
 		l := int(b[i])
 		if l == 0 {
 			i++
@@ -200,7 +200,7 @@ func parseQuestion(b []byte) (*Question, int) {
 		i++
 		labels = append(labels, string(b[i:i+l]))
 		i += l
-		fmt.Println("end: ", i)
+		// fmt.Println("end: ", i)
 	}
 
 	q.Name = []byte(strings.Join(labels, "."))
@@ -345,7 +345,9 @@ func (r *Response) appendQuestion(q Question) {
 }
 
 func (r *Response) appendAnswer(a Answer) {
+	fmt.Println("NAME: append: ",string(a.Name))
 	r.value = append(r.value, encodeName(string(a.Name))...)
+	fmt.Println("response: append: ",string(r.value))
 	// r.value = append(r.value, a.Name...)
 	// r.value = append(r.value, byte('\x00'))
 
