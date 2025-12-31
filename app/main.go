@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/binary"
+	"flag"
 	"fmt"
 	"net"
 	"strings"
@@ -65,16 +66,27 @@ const zMask = 7 << 4
 const rcodeMask = 15 << 0
 
 func main() {
+	var resolver string
+	flag.StringVar(&resolver, "resolver", "127.0.0.1:2054", "resolver address")
+	flag.Parse()
+	fmt.Println("resolver: ", resolver)
 	msg := newDNSMessage(1234)
 	//msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
 	//msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
+	resolverUdpAddr, err := net.ResolveUDPAddr("udp", resolver)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
 		return
 	}
 
+	udpConnResolver, err := net.ListenUDP("udp", resolverUdpAddr)
+	if err != nil {
+		fmt.Println("Failed to bind to address:", err)
+		return
+	}
+	
 	udpConn, err := net.ListenUDP("udp", udpAddr)
 	if err != nil {
 		fmt.Println("Failed to bind to address:", err)
@@ -82,6 +94,7 @@ func main() {
 	}
 
 	defer udpConn.Close()
+	defer udpConnResolver.Close()
 
 	buf := make([]byte, 512)
 
@@ -136,10 +149,11 @@ func main() {
 		for _, a := range tempAnswers {
 			fmt.Println(a, "answers kolecko")
 			response.appendAnswer(a)
-		}
-		_, err = udpConn.WriteToUDP(response.value, source)
-		if err != nil {
-			fmt.Println("Failed to send response:", err)
+
+			_, err = udpConnResolver.WriteToUDP(response.value, source)
+			if err != nil {
+				fmt.Println("Failed to send response:", err)
+			}
 		}
 	}
 }
