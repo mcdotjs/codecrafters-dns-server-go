@@ -74,19 +74,12 @@ func main() {
 	//msg.addQuestion([]byte("\x0ccodecrafters\x02io"), 1, 1)
 	//msg.addAnswer([]byte("\x0ccodecrafters\x02io"), 1, 1, 60, 4, []byte{8, 8, 8, 8})
 
-	resolverUdpAddr, err := net.ResolveUDPAddr("udp", resolver)
 	udpAddr, err := net.ResolveUDPAddr("udp", "127.0.0.1:2053")
 	if err != nil {
 		fmt.Println("Failed to resolve UDP address:", err)
 		return
 	}
 
-	udpConnResolver, err := net.ListenUDP("udp", resolverUdpAddr)
-	if err != nil {
-		fmt.Println("Failed to bind to address:", err)
-		return
-	}
-	
 	udpConn, err := net.ListenUDP("udp", udpAddr)
 	if err != nil {
 		fmt.Println("Failed to bind to address:", err)
@@ -94,7 +87,6 @@ func main() {
 	}
 
 	defer udpConn.Close()
-	defer udpConnResolver.Close()
 
 	buf := make([]byte, 512)
 
@@ -149,11 +141,12 @@ func main() {
 		for _, a := range tempAnswers {
 			fmt.Println(a, "answers kolecko")
 			response.appendAnswer(a)
+			response.forwardAnswer(a, resolver)
+		}
 
-			_, err = udpConnResolver.WriteToUDP(response.value, source)
-			if err != nil {
-				fmt.Println("Failed to send response:", err)
-			}
+		_, err = udpConn.WriteToUDP(response.value, source)
+		if err != nil {
+			fmt.Println("Failed to send response:", err)
 		}
 	}
 }
@@ -325,6 +318,82 @@ func (h *Header) isTrueFlagValue(mask uint16) uint16 {
 
 func (h *Header) getFlagFlagValue(mask uint16, shift uint16) uint16 {
 	return (h.Flags & mask) >> shift
+}
+
+func (r *Response) forwardAnswer(a Answer, resolver string) {
+	fmt.Println("answers forwarding start")
+	resolverUdpAddr, err := net.ResolveUDPAddr("udp", resolver)
+	if err != nil {
+		fmt.Println("Failed to resolve UDP address:", err)
+		return
+	}
+
+	udpConnResolver, err := net.ListenUDP("udp", resolverUdpAddr)
+	if err != nil {
+		fmt.Println("Failed to bind to address:", err)
+		return
+	}
+	defer udpConnResolver.Close()
+
+	buf := make([]byte, 512)
+
+	msg := newDNSMessage(1234)
+
+	for {
+		size, source, err := udpConnResolver.ReadFromUDP(buf)
+		if err != nil {
+			fmt.Println("Error receiving data:", err)
+			break
+		}
+
+		requestHeader, flags, _ := parseHeader(buf[:size])
+		// loop requestHeader.QDCOUNT times
+		fmt.Println("requestHeader:", requestHeader.QDCOUNT)
+		response := msg.createResponse()
+		offset := 12
+		requestHeader.ANCOUNT = requestHeader.QDCOUNT
+		response.appendHeader(*requestHeader)
+		opcode := requestHeader.Flags & opcodeMask
+
+		respFlags := uint16(0)
+		respFlags |= qrMask                       // QR = 1
+		respFlags |= requestHeader.Flags & rdMask // recursion available
+		respFlags |= opcode
+		if flags.opcode != 0 {
+			respFlags |= uint16(4)
+		}
+
+		response.appendFlags(respFlags)
+		var tempAnswers []Answer
+		for qcount := range requestHeader.QDCOUNT {
+			fmt.Println(qcount, "kolecko")
+			requestHeader.ANCOUNT++
+			requestQuestion, _ := parseQuestion(buf[offset:size])
+			response.appendQuestion(*requestQuestion)
+			//fmt.Println("length", l)
+
+			respAnswer := &Answer{
+				Name:   requestQuestion.Name,
+				Type:   requestQuestion.Type,
+				Class:  requestQuestion.Class,
+				TTL:    60,
+				Length: 4,
+				Data:   []byte{8, 8, 8, 8},
+			}
+			//fmt.Println("lllll", string(requestQuestion.Name))
+
+			//fmt.Println("rdata??", respAnswer.Data)
+			tempAnswers = append(tempAnswers, *respAnswer)
+			response.appendAnswer(*respAnswer)
+		}
+
+		fmt.Println(a, "answers forwarding end")
+
+		_, err = udpConnResolver.WriteToUDP(response.value, source)
+		if err != nil {
+			fmt.Println("Failed to send response:", err)
+		}
+	}
 }
 
 func (r *Response) appendFlags(v uint16) {
