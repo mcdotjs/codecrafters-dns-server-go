@@ -141,7 +141,18 @@ func main() {
 		for _, a := range tempAnswers {
 			fmt.Println(a, "answers kolecko")
 			response.appendAnswer(a)
-			response.forwardAnswer(a, resolver)
+
+			resolverUdpAddr, err := net.ResolveUDPAddr("udp", resolver)
+			if err != nil {
+				fmt.Println("Failed to resolve UDP address:", err)
+				return
+			}
+			conn, _ := net.DialUDP("udp", nil, resolverUdpAddr)
+			resolverResponse := []byte{}
+			conn.Write(response.value)
+			conn.Read(resolverResponse)
+			fmt.Println(resolverResponse)
+			//response.forwardAnswer(a, resolver)
 		}
 
 		_, err = udpConn.WriteToUDP(response.value, source)
@@ -347,7 +358,6 @@ func (r *Response) forwardAnswer(a Answer, resolver string) {
 		}
 
 		requestHeader, flags, _ := parseHeader(buf[:size])
-		// loop requestHeader.QDCOUNT times
 		fmt.Println("requestHeader:", requestHeader.QDCOUNT)
 		response := msg.createResponse()
 		offset := 12
