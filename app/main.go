@@ -90,6 +90,12 @@ func main() {
 
 	buf := make([]byte, 512)
 
+	resolverUdpAddr, err := net.ResolveUDPAddr("udp", resolver)
+	if err != nil {
+		fmt.Println("Failed to resolve UDP address:", err)
+		return
+	}
+	resolverConn, _ := net.DialUDP("udp", nil, resolverUdpAddr)
 	for {
 		size, source, err := udpConn.ReadFromUDP(buf)
 		if err != nil {
@@ -117,12 +123,6 @@ func main() {
 		response.appendFlags(respFlags)
 		var tempAnswers []Answer
 
-			resolverUdpAddr, err := net.ResolveUDPAddr("udp", resolver)
-			if err != nil {
-				fmt.Println("Failed to resolve UDP address:", err)
-				return
-			}
-			resolverConn, _ := net.DialUDP("udp", nil, resolverUdpAddr)
 		for qcount := range requestHeader.QDCOUNT {
 			fmt.Println(qcount, "kolecko")
 			requestHeader.ANCOUNT++
@@ -143,13 +143,14 @@ func main() {
 			//fmt.Println("rdata??", respAnswer.Data)
 			tempAnswers = append(tempAnswers, *respAnswer)
 
-			resolverResponse := []byte{}
-			resolverConn.Write(response.value)
-			resolverConn.Read(resolverResponse)
-			fmt.Println(resolverResponse)
+			buf := make([]byte, 512)
+			size, err := resolverConn.Read(buf)
+			if err != nil {
+
+			}
+			resolverConn.Write(buf[:size])
 			//		response.appendAnswer(*respAnswer)
 		}
-
 
 		_, err = udpConn.WriteToUDP(response.value, source)
 		if err != nil {
