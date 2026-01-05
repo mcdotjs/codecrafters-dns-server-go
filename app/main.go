@@ -146,10 +146,12 @@ func main() {
 			buf := make([]byte, 512)
 			size, err := resolverConn.Read(buf)
 			if err != nil {
-
+				fmt.Println("Error reading resolver conn")
 			}
 			resolverConn.Write(buf[:size])
-			//		response.appendAnswer(*respAnswer)
+			resolverBuf := make([]byte, 512)
+			m, _, _ := resolverConn.ReadFromUDP(resolverBuf)
+			udpConn.WriteToUDP(resolverBuf[:m], udpAddr)
 		}
 
 		_, err = udpConn.WriteToUDP(response.value, source)
